@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "608912844709",
+    "project_id": "ruangkampus-29b37",
+    "storage_bucket": "ruangkampus-29b37.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608912844709:android:3e3bee26102d67f635aa4c",
+        "android_client_info": {
+          "package_name": "id.ac.demo.ruang_kampus_mvp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAetvXHRmUHZxygp2ONcn-ENA29kHzQND4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

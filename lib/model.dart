@@ -27,11 +27,31 @@ class Venue {
     this.capacity,
     this.facilities, {
     this.type = VenueType.building,
+    this.verified = true,
   });
   final String id, name;
   final String? location, facilities;
   final int? capacity;
   final VenueType type;
+  final bool verified;
+
+  Venue copyWith({
+    String? id,
+    String? name,
+    String? location,
+    int? capacity,
+    String? facilities,
+    VenueType? type,
+    bool? verified,
+  }) => Venue(
+    id ?? this.id,
+    name ?? this.name,
+    location ?? this.location,
+    capacity ?? this.capacity,
+    facilities ?? this.facilities,
+    type: type ?? this.type,
+    verified: verified ?? this.verified,
+  );
 }
 
 const venues = [
@@ -91,12 +111,24 @@ class Booking {
     this.status = Status.waiting,
     this.note = '',
     this.history = const ['Pengajuan dikirim'],
+    this.letterName,
+    this.letterMime,
+    this.letterBase64,
   });
 
   final String id, venue, organization, activity, note;
   final DateTime start, end;
   final Status status;
   final List<String> history;
+  final String? letterName;
+  final String? letterMime;
+  final String? letterBase64;
+
+  bool get hasLetter =>
+      letterName != null &&
+      letterName!.trim().isNotEmpty &&
+      letterBase64 != null &&
+      letterBase64!.isNotEmpty;
 
   Booking decide(Status next, String reason) => Booking(
     id: id,
@@ -111,6 +143,9 @@ class Booking {
       ...history,
       reason.isEmpty ? next.label : '${next.label}: $reason',
     ],
+    letterName: letterName,
+    letterMime: letterMime,
+    letterBase64: letterBase64,
   );
 
   Map<String, dynamic> toJson() => {
@@ -123,6 +158,9 @@ class Booking {
     'status': status.name,
     'note': note,
     'history': history,
+    'letterName': letterName,
+    'letterMime': letterMime,
+    'letterBase64': letterBase64,
   };
 
   factory Booking.fromJson(Map<String, dynamic> j) => Booking(
@@ -135,6 +173,9 @@ class Booking {
     status: Status.values.byName(j['status'] as String),
     note: j['note'] as String,
     history: List<String>.from(j['history'] as List),
+    letterName: j['letterName'] as String?,
+    letterMime: j['letterMime'] as String?,
+    letterBase64: j['letterBase64'] as String?,
   );
 }
 
@@ -184,32 +225,43 @@ class BookingBook {
           .toList()
         ..sort((a, b) => a.start.compareTo(b.start));
 
-  void submit(Booking b, {String? replaces, required DateTime now}) {
-    if (b.start.isBefore(now)) {
-      throw StateError('Waktu mulai tidak boleh sudah berlalu.');
-    }
-    if (!venues.any((v) => v.id == b.venue))
-      throw StateError('Tempat tidak tersedia.');
-    if (b.organization.trim().isEmpty || b.activity.trim().isEmpty) {
-      throw StateError('Organisasi dan kegiatan wajib diisi.');
-    }
-    if (!b.end.isAfter(b.start))
-      throw StateError('Waktu selesai harus setelah waktu mulai.');
-    if (hasConflict(b))
-      throw StateError('Jadwal bentrok dengan izin yang sudah disetujui.');
-    if (replaces == null) {
-      if (_items.any((old) => old.id == b.id))
-        throw StateError('Nomor pengajuan sudah dipakai.');
-      _items.add(b);
-    } else {
-      final i = _items.indexWhere(
-        (old) => old.id == replaces && old.status == Status.revision,
-      );
-      if (i < 0 || b.id != replaces)
-        throw StateError('Pengajuan tidak dapat diperbaiki.');
-      _items[i] = b;
-    }
+  void submit(
+  Booking b, {
+  String? replaces,
+  required DateTime now,
+  Iterable<Venue>? availableVenues,
+}) {
+  if (b.start.isBefore(now)) {
+    throw StateError('Waktu mulai tidak boleh sudah berlalu.');
   }
+  final validVenues = availableVenues ?? venues;
+  if (!validVenues.any((v) => v.id == b.venue)) {
+    throw StateError('Tempat tidak tersedia.');
+  }
+  if (b.organization.trim().isEmpty || b.activity.trim().isEmpty) {
+    throw StateError('Organisasi dan kegiatan wajib diisi.');
+  }
+  if (!b.end.isAfter(b.start)) {
+    throw StateError('Waktu selesai harus setelah waktu mulai.');
+  }
+  if (hasConflict(b)) {
+    throw StateError('Jadwal bentrok dengan izin yang sudah disetujui.');
+  }
+  if (replaces == null) {
+    if (_items.any((old) => old.id == b.id)) {
+      throw StateError('Nomor pengajuan sudah dipakai.');
+    }
+    _items.add(b);
+  } else {
+    final i = _items.indexWhere(
+      (old) => old.id == replaces && old.status == Status.revision,
+    );
+    if (i < 0 || b.id != replaces) {
+      throw StateError('Pengajuan tidak dapat diperbaiki.');
+    }
+    _items[i] = b;
+  }
+}
 
   void decide(String id, Status next, String reason, {required DateTime now}) {
     final i = _items.indexWhere(

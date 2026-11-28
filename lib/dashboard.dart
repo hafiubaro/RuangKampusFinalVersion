@@ -26,33 +26,45 @@ IconData statusIcon(Status status) => switch (status) {
 
 extension _Dashboard on _RuangKampusState {
   List<Widget> venueDashboard(BuildContext context) {
+    final isManager = role == Role.manager;
+    final sourceVenues = activeVenues;
     final keyword = venueSearch.text.trim().toLowerCase();
-    final found =
-        venues
-            .where(
-              (v) =>
-                  (venueType == null || v.type == venueType) &&
-                  '${v.name} ${v.location ?? ''} ${v.type.label}'
-                      .toLowerCase()
-                      .contains(keyword),
-            )
-            .toList();
+    final found = sourceVenues
+        .where(
+          (v) =>
+              (venueType == null || v.type == venueType) &&
+              '${v.name} ${v.location ?? ''} ${v.facilities ?? ''} ${v.type.label}'
+                  .toLowerCase()
+                  .contains(keyword),
+        )
+        .toList();
     void reset() => refresh(() {
       venueSearch.clear();
       venueType = null;
     });
     return [
-      const Header(
-        tag: 'PEMOHON  /  MODE DEMO',
-        title: 'Cari ruang kampus',
-        subtitle: 'Pilih tempat, cek agenda, lalu ajukan peminjaman.',
-        icon: Icons.explore_outlined,
+      Header(
+        tag: role.label.toUpperCase(),
+        title: isManager ? 'Kelola ruang kampus' : 'Cari ruang kampus',
+        subtitle: isManager
+            ? 'Tambah tempat, perbarui kapasitas/fasilitas, dan verifikasi data.'
+            : 'Pilih tempat, cek agenda, lalu ajukan peminjaman.',
+        icon: isManager ? Icons.tune_rounded : Icons.explore_outlined,
+        tone: role.tint,
       ),
-      const SizedBox(height: 15),
+      if (isManager) ...[
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () => openVenueEditor(context, null),
+          icon: const Icon(Icons.add_business_outlined),
+          label: const Text('Tambah tempat baru'),
+        ),
+      ],
+      const SizedBox(height: 14),
       SearchBox(
         controller: venueSearch,
         label: 'Cari tempat',
-        hint: 'Nama tempat atau lokasi',
+        hint: 'Nama tempat, lokasi, atau fasilitas',
         onChange: () => refresh(() {}),
       ),
       const SizedBox(height: 10),
@@ -75,7 +87,7 @@ extension _Dashboard on _RuangKampusState {
       ),
       ResultHeading(
         'Direktori tempat',
-        count: '${found.length} dari ${venues.length}',
+        count: '${found.length} dari ${sourceVenues.length}',
       ),
       if (found.isEmpty)
         EmptyPanel(
@@ -95,11 +107,28 @@ extension _Dashboard on _RuangKampusState {
               v.name,
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
-            subtitle: Text(
-              v.location ?? '${v.type.label} · Detail belum diverifikasi',
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  v.location ?? '${v.type.label} · Detail belum diverifikasi',
+                ),
+                const SizedBox(height: 6),
+                Pill(
+                  label: v.verified ? 'Terverifikasi' : 'Belum terverifikasi',
+                  tint: v.verified
+                      ? const Color(0xff17604c)
+                      : const Color(0xff81501a),
+                  icon: v.verified
+                      ? Icons.verified_outlined
+                      : Icons.pending_outlined,
+                ),
+              ],
             ),
             trailing: const Icon(Icons.chevron_right_rounded, color: dim),
-            onTap: () => detail(context, v),
+            onTap: () => isManager
+                ? openVenueEditor(context, v)
+                : detail(context, v),
           ),
         ),
     ];
@@ -122,18 +151,17 @@ extension _Dashboard on _RuangKampusState {
         s: visible.where((b) => b.status == s).length,
     };
     final keyword = bookingSearch.text.trim().toLowerCase();
-    final filtered =
-        visible
-            .where(
-              (b) =>
-                  (statusFilter == null || b.status == statusFilter) &&
-                  (permitPeriod == null ||
-                      PermitPeriod.of(b, now) == permitPeriod) &&
-                  '${b.activity} ${b.organization} ${venueOf(b.venue).name} ${isGuard ? permitId(b) : ''}'
-                      .toLowerCase()
-                      .contains(keyword),
-            )
-            .toList();
+    final filtered = visible
+        .where(
+          (b) =>
+              (statusFilter == null || b.status == statusFilter) &&
+              (permitPeriod == null ||
+                  PermitPeriod.of(b, now) == permitPeriod) &&
+              '${b.activity} ${b.organization} ${venueNameOf(b.venue)} ${isGuard ? permitId(b) : ''}'
+                  .toLowerCase()
+                  .contains(keyword),
+        )
+        .toList();
     if (isGuard) {
       filtered.sort((a, b) {
         final aPast = PermitPeriod.of(a, now) == PermitPeriod.past;
@@ -172,7 +200,7 @@ extension _Dashboard on _RuangKampusState {
     });
     return [
       Header(
-        tag: '${role.label.toUpperCase()}  /  MODE DEMO',
+        tag: role.label.toUpperCase(),
         title: title,
         subtitle: subtitle,
         icon: role.icon,
@@ -231,10 +259,9 @@ extension _Dashboard on _RuangKampusState {
       SearchBox(
         controller: bookingSearch,
         label: searchLabel,
-        hint:
-            isGuard
-                ? 'Kode izin, kegiatan, atau tempat'
-                : 'Kegiatan, organisasi, atau tempat',
+        hint: isGuard
+            ? 'Kode izin, kegiatan, atau tempat'
+            : 'Kegiatan, organisasi, atau tempat',
         onChange: () => refresh(() {}),
       ),
       const SizedBox(height: 8),
@@ -267,29 +294,25 @@ extension _Dashboard on _RuangKampusState {
       if (filtered.isEmpty)
         EmptyPanel(
           icon: isGuard ? Icons.verified_user_outlined : Icons.inbox_outlined,
-          title:
-              visible.isEmpty
-                  ? (isGuard
-                      ? 'Belum ada izin disetujui'
-                      : 'Belum ada pengajuan')
-                  : 'Tidak ada hasil',
-          text:
-              visible.isEmpty
-                  ? (role == Role.requester
-                      ? 'Mulai dari direktori tempat.'
-                      : isGuard
-                      ? 'Izin tampil setelah pengelola menyetujui pengajuan.'
-                      : 'Pengajuan pemohon akan tampil di sini.')
-                  : 'Ubah kata kunci atau filter untuk melihat data lain.',
-          action:
-              visible.isNotEmpty
-                  ? 'Reset filter'
-                  : (role == Role.requester ? 'Lihat tempat' : null),
+          title: visible.isEmpty
+              ? (isGuard ? 'Belum ada izin disetujui' : 'Belum ada pengajuan')
+              : 'Tidak ada hasil',
+          text: visible.isEmpty
+              ? (role == Role.requester
+                    ? 'Mulai dari direktori tempat.'
+                    : isGuard
+                    ? 'Izin tampil setelah pengelola menyetujui pengajuan.'
+                    : 'Pengajuan pemohon akan tampil di sini.')
+              : 'Ubah kata kunci atau filter untuk melihat data lain.',
+          action: visible.isNotEmpty
+              ? 'Reset filter'
+              : (role == Role.requester ? 'Lihat tempat' : null),
           onAction: visible.isNotEmpty ? reset : () => refresh(() => tab = 0),
         ),
       for (final b in filtered)
         BookingCard(
           item: b,
+          venueName: venueNameOf(b.venue),
           guard: isGuard,
           now: now,
           onTap: () => openBooking(context, b),
@@ -376,17 +399,16 @@ class SearchBox extends StatelessWidget {
       labelText: label,
       hintText: hint,
       prefixIcon: const Icon(Icons.search_rounded),
-      suffixIcon:
-          controller.text.isEmpty
-              ? null
-              : IconButton(
-                tooltip: 'Hapus pencarian',
-                onPressed: () {
-                  controller.clear();
-                  onChange();
-                },
-                icon: const Icon(Icons.close_rounded),
-              ),
+      suffixIcon: controller.text.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Hapus pencarian',
+              onPressed: () {
+                controller.clear();
+                onChange();
+              },
+              icon: const Icon(Icons.close_rounded),
+            ),
     ),
   );
 }
@@ -516,11 +538,13 @@ class BookingCard extends StatelessWidget {
   const BookingCard({
     super.key,
     required this.item,
+    required this.venueName,
     required this.guard,
     required this.now,
     required this.onTap,
   });
   final Booking item;
+  final String venueName;
   final bool guard;
   final DateTime now;
   final VoidCallback onTap;
@@ -555,7 +579,7 @@ class BookingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${b.organization} · ${venueOf(b.venue).name}',
+                      '$b.organization · $venueName',
                       style: const TextStyle(color: dim),
                     ),
                     Text(
@@ -564,10 +588,9 @@ class BookingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 7),
                     Pill(
-                      label:
-                          guard
-                              ? PermitPeriod.of(b, now).label
-                              : b.status.label,
+                      label: guard
+                          ? PermitPeriod.of(b, now).label
+                          : b.status.label,
                       tint: tint,
                     ),
                   ],
