@@ -1,11 +1,26 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ruang_kampus_mvp/auth_service.dart';
+import 'package:ruang_kampus_mvp/firestore_service.dart';
 import 'package:ruang_kampus_mvp/main.dart';
 import 'package:ruang_kampus_mvp/model.dart';
+
+class _MemoryFirestore implements FirestoreService {
+  _MemoryFirestore(this.onSave);
+
+  final void Function(Booking) onSave;
+
+  @override
+  Future<void> saveBooking(Booking item) async => onSave(item);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   testWidgets('Pemohon mengirim, pengelola menyetujui, satpam membaca izin', (
@@ -21,8 +36,9 @@ void main() {
             ..addFont(rootBundle.load('assets/fonts/Roboto-Medium.ttf'))
             ..addFont(rootBundle.load('assets/fonts/Roboto-Bold.ttf')))
           .load();
-      await (FontLoader('MaterialIcons')
-        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+      await (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     });
     final capture = GlobalKey();
     Future<void> saveFrame(String name) async {
@@ -43,14 +59,64 @@ void main() {
     }
 
     List<Booking> persisted = [];
+    final state = ValueNotifier<(Role, List<Booking>)>((
+      Role.requester,
+      persisted,
+    ));
+    addTearDown(state.dispose);
+    final firestore = _MemoryFirestore((item) {
+      persisted = [
+        ...persisted.where((booking) => booking.id != item.id),
+        item,
+      ];
+      state.value = (state.value.$1, persisted);
+    });
+
+    Future<void> switchRole(Role role) async {
+      state.value = (role, persisted);
+      await tester.pumpAndSettle();
+    }
+
+    final pageScroll = find
+        .descendant(
+          of: find.byType(PageBody),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          ),
+        )
+        .first;
+
+    Future<Finder> scrollToButton(String label) async {
+      final button = find.widgetWithText(FilledButton, label);
+      await tester.scrollUntilVisible(button, 180, scrollable: pageScroll);
+      await tester.pumpAndSettle();
+      expect(button.hitTestable(), findsOneWidget);
+      return button;
+    }
+
     await tester.pumpWidget(
       RepaintBoundary(
         key: capture,
-        child: RuangKampus(
-          initial: const [],
-          persist: (items) async {
-            persisted = items;
-          },
+        child: ValueListenableBuilder<(Role, List<Booking>)>(
+          valueListenable: state,
+          builder: (context, value, child) => MaterialApp(
+            theme: ThemeData(fontFamily: 'RuangSans', useMaterial3: true),
+            home: RuangKampus(
+              key: ValueKey(value.$1),
+              profile: UserProfile(
+                uid: value.$1.name,
+                email: '${value.$1.name}@example.test',
+                name: value.$1.label,
+                role: value.$1,
+              ),
+              onSignOut: () async {},
+              firestoreService: firestore,
+              venues: venues,
+              bookings: value.$2,
+            ),
+          ),
         ),
       ),
     );
@@ -77,9 +143,9 @@ void main() {
       'Organisasi Contoh',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'Lokakarya Demo');
-    await tester.ensureVisible(find.text('Kirim pengajuan'));
+    FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kirim pengajuan'));
+    await tester.tap(await scrollToButton('Kirim pengajuan'));
     await tester.pumpAndSettle();
     expect(persisted.single.status, Status.waiting);
     expect(persisted.single.venue, 'aud-selatan');
@@ -98,15 +164,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lokakarya Demo'), findsOneWidget);
     await saveFrame('03_pencarian_dan_filter');
-    await tester.tap(find.byTooltip('Ganti peran demo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Satpam'));
-    await tester.pumpAndSettle();
+    await switchRole(Role.guard);
     expect(find.text('Belum ada izin disetujui'), findsOneWidget);
-    await tester.tap(find.byTooltip('Ganti peran demo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pengelola'));
-    await tester.pumpAndSettle();
+    await switchRole(Role.manager);
     expect(find.text('Antrean keputusan'), findsOneWidget);
     expect(
       tester
@@ -117,9 +177,7 @@ void main() {
     await saveFrame('04_antrean_pengelola');
     await tester.tap(find.text('Lokakarya Demo'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Setujui'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Setujui'));
+    await tester.tap(await scrollToButton('Setujui'));
     await tester.pumpAndSettle();
     expect(find.text('Konfirmasi keputusan'), findsOneWidget);
     await tester.tap(find.text('Batal'));
@@ -130,10 +188,7 @@ void main() {
     await tester.tap(find.text('Simpan keputusan'));
     await tester.pumpAndSettle();
     expect(persisted.single.status, Status.approved);
-    await tester.tap(find.byTooltip('Ganti peran demo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Satpam'));
-    await tester.pumpAndSettle();
+    await switchRole(Role.guard);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Hari ini'));
     await tester.pumpAndSettle();
     expect(find.text('Lokakarya Demo'), findsNothing);
