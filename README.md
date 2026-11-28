@@ -22,6 +22,12 @@ flutter run -d ID_PERANGKAT
 
 Untuk Chrome, gunakan `flutter run -d chrome`. Untuk memeriksa kode, jalankan `dart analyze` dan `flutter test`.
 
+## Anggota Tim
+
+- Muhammad Syafi’ul Mubarok
+- Muhammad Fahmi Yusuf
+- Athallah Rajendra Putra Juniarto
+
 ## Batas demo
 
 Peran dipilih dari kanan atas, tanpa autentikasi. Kode izin adalah referensi demo, bukan izin resmi. Data disimpan secara lokal pada perangkat/profil browser. Belum ada login, basis data bersama, unggah surat, atau sinkronisasi antarpengguna.
