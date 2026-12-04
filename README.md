@@ -43,7 +43,7 @@ Unduh atau clone repositori ini lalu Buka folder yang berisi pubspec.yaml di And
 3. Build rilis web untuk deployment statis:
     flutter build web --release
 
-##Anggota Tim
+## Anggota Tim
 1. Muhammad Syafi'ul Mubarok
 2. Muhammad Fahmi Yusuf
 3. Athallah Rajendra Putra Juniarto
