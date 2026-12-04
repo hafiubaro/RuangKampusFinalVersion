@@ -1,16 +1,16 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:js_interop';
-import 'dart:typed_data';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:web/web.dart' as web;
+
 import 'auth_service.dart';
 import 'firebase_options.dart';
 import 'firestore_service.dart';
+import 'letter_file_io.dart'
+    if (dart.library.js_interop) 'letter_file_web.dart';
 import 'login_page.dart';
 import 'model.dart';
 part 'dashboard.dart';
@@ -33,16 +33,15 @@ enum Role {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const RuangKampusApp());
 }
 
 String digits(int n) => n.toString().padLeft(2, '0');
 String date(DateTime t) => '${digits(t.day)}/${digits(t.month)}/${t.year}';
 String hour(DateTime t) => '${digits(t.hour)}:${digits(t.minute)}';
-String schedule(Booking b) => b.start.year == b.end.year &&
+String schedule(Booking b) =>
+    b.start.year == b.end.year &&
         b.start.month == b.end.month &&
         b.start.day == b.end.day
     ? '${date(b.start)} · ${hour(b.start)}–${hour(b.end)}'
@@ -154,8 +153,8 @@ class _RuangKampusAppState extends State<RuangKampusApp> {
                   builder: (context, venuesSnap) {
                     final venueList =
                         (venuesSnap.data == null || venuesSnap.data!.isEmpty)
-                            ? venues
-                            : venuesSnap.data!;
+                        ? venues
+                        : venuesSnap.data!;
 
                     return StreamBuilder<List<Booking>>(
                       stream: _firestoreService.watchBookings(),
@@ -189,16 +188,16 @@ class _RuangKampusAppState extends State<RuangKampusApp> {
     );
   }
 
-  Widget _buildThemedShell({
-    required Color seedColor,
-    required Widget home,
-  }) {
+  Widget _buildThemedShell({required Color seedColor, required Widget home}) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'RuangKampus',
       theme: ThemeData(
         fontFamily: 'RuangSans',
-        colorScheme: ColorScheme.fromSeed(seedColor: seedColor, surface: canvas),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: seedColor,
+          surface: canvas,
+        ),
         scaffoldBackgroundColor: canvas,
         useMaterial3: true,
         appBarTheme: const AppBarTheme(
@@ -252,8 +251,9 @@ class _RuangKampusState extends State<RuangKampus> {
   final bookingSearch = TextEditingController();
   VenueType? venueType;
   PermitPeriod? permitPeriod;
-  late Status? statusFilter =
-      widget.profile.role == Role.manager ? Status.waiting : null;
+  late Status? statusFilter = widget.profile.role == Role.manager
+      ? Status.waiting
+      : null;
   bool busy = false;
 
   List<Venue> get activeVenues => widget.venues;
@@ -365,7 +365,9 @@ class _RuangKampusState extends State<RuangKampus> {
         builder: (_) => VenueFormPage(
           existing: existing,
           onSave: saveVenueItem,
-          onDelete: existing == null ? null : () => deleteVenueItem(existing.id),
+          onDelete: existing == null
+              ? null
+              : () => deleteVenueItem(existing.id),
         ),
       ),
     );
@@ -388,22 +390,22 @@ class _RuangKampusState extends State<RuangKampus> {
   }
 
   Future<void> save(Booking item, Booking? old) async {
-  await change(
-    (next) => next.submit(
-      item,
-      replaces: old?.id,
-      now: DateTime.now(),
-      availableVenues: activeVenues,
-    ),
-  );
-  if (mounted) {
-    setState(() {
-      tab = 1;
-      bookingSearch.clear();
-      statusFilter = null;
-    });
+    await change(
+      (next) => next.submit(
+        item,
+        replaces: old?.id,
+        now: DateTime.now(),
+        availableVenues: activeVenues,
+      ),
+    );
+    if (mounted) {
+      setState(() {
+        tab = 1;
+        bookingSearch.clear();
+        statusFilter = null;
+      });
+    }
   }
-}
 
   Future<void> openBooking(BuildContext context, Booking item) async {
     final result = await Navigator.of(context).push<Status>(
@@ -430,7 +432,9 @@ class _RuangKampusState extends State<RuangKampus> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Keluar akun?'),
-        content: Text('Keluar dari akun ${widget.profile.name} (${role.label})?'),
+        content: Text(
+          'Keluar dari akun ${widget.profile.name} (${role.label})?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
@@ -451,7 +455,8 @@ class _RuangKampusState extends State<RuangKampus> {
   @override
   Widget build(BuildContext context) {
     final hasTabs = role == Role.requester || role == Role.manager;
-    final isVenue = (role == Role.requester && tab == 0) ||
+    final isVenue =
+        (role == Role.requester && tab == 0) ||
         (role == Role.manager && tab == 1);
     return Scaffold(
       appBar: AppBar(
@@ -472,11 +477,7 @@ class _RuangKampusState extends State<RuangKampus> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: Pill(
-              label: role.label,
-              icon: role.icon,
-              tint: role.tint,
-            ),
+            child: Pill(label: role.label, icon: role.icon, tint: role.tint),
           ),
           IconButton(
             tooltip: 'Keluar akun',
@@ -527,7 +528,10 @@ class _RuangKampusState extends State<RuangKampus> {
             Info(text: widget.warning!, error: true),
             const SizedBox(height: 12),
           ],
-          if (isVenue) ...venueDashboard(context) else ...bookingDashboard(context),
+          if (isVenue)
+            ...venueDashboard(context)
+          else
+            ...bookingDashboard(context),
         ],
       ),
     );
@@ -552,14 +556,18 @@ class VenueFormPage extends StatefulWidget {
 
 class _VenueFormPageState extends State<VenueFormPage> {
   final form = GlobalKey<FormState>();
-  late final nameCtrl = TextEditingController(text: widget.existing?.name ?? '');
-  late final locationCtrl =
-      TextEditingController(text: widget.existing?.location ?? '');
+  late final nameCtrl = TextEditingController(
+    text: widget.existing?.name ?? '',
+  );
+  late final locationCtrl = TextEditingController(
+    text: widget.existing?.location ?? '',
+  );
   late final capacityCtrl = TextEditingController(
     text: widget.existing?.capacity?.toString() ?? '',
   );
-  late final facilitiesCtrl =
-      TextEditingController(text: widget.existing?.facilities ?? '');
+  late final facilitiesCtrl = TextEditingController(
+    text: widget.existing?.facilities ?? '',
+  );
   late VenueType type = widget.existing?.type ?? VenueType.building;
   late bool verified = widget.existing?.verified ?? true;
   bool loading = false;
@@ -678,8 +686,7 @@ class _VenueFormPageState extends State<VenueFormPage> {
             Header(
               tag: 'PENGELOLA  /  DIREKTORI TEMPAT',
               title: isEdit ? widget.existing!.name : 'Tempat baru',
-              subtitle:
-                  'Atur kategori, lokasi, kapasitas, fasilitas, dan status verifikasi.',
+              subtitle: 'Atur kategori, lokasi, kapasitas, fasilitas, dan status verifikasi.',
               icon: venueIcon(type),
               tone: Role.manager.tint,
             ),
@@ -688,11 +695,10 @@ class _VenueFormPageState extends State<VenueFormPage> {
               controller: nameCtrl,
               decoration: const InputDecoration(labelText: 'Nama tempat'),
               maxLength: 80,
-              validator: (v) =>
-                  v!.trim().isEmpty ? 'Isi nama tempat.' : null,
+              validator: (v) => v!.trim().isEmpty ? 'Isi nama tempat.' : null,
             ),
             DropdownButtonFormField<VenueType>(
-              value: type,
+              initialValue: type,
               decoration: const InputDecoration(labelText: 'Kategori tempat'),
               items: [
                 for (final t in VenueType.values)
@@ -732,7 +738,9 @@ class _VenueFormPageState extends State<VenueFormPage> {
             Panel(
               child: SwitchListTile(
                 value: verified,
-                onChanged: loading ? null : (val) => setState(() => verified = val),
+                onChanged: loading
+                    ? null
+                    : (val) => setState(() => verified = val),
                 title: const Text(
                   'Status terverifikasi',
                   style: TextStyle(fontWeight: FontWeight.w700),
@@ -773,17 +781,17 @@ class PageBody extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              children: children,
-            ),
-          ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          children: children,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class Header extends StatelessWidget {
@@ -800,53 +808,53 @@ class Header extends StatelessWidget {
   final IconData icon;
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [ink, Color.lerp(ink, tone, .76)!],
-          ),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        padding: const EdgeInsets.all(19),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [ink, Color.lerp(ink, tone, .76)!],
+      ),
+      borderRadius: BorderRadius.circular(22),
+    ),
+    padding: const EdgeInsets.all(19),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Glyph(icon, color: Colors.white, inverse: true, size: 35),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    tag,
-                    style: const TextStyle(
-                      color: Color(0xffe1ebf5),
-                      fontSize: 10,
-                      letterSpacing: 1.15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            Glyph(icon, color: Colors.white, inverse: true, size: 35),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                tag,
+                style: const TextStyle(
+                  color: Color(0xffe1ebf5),
+                  fontSize: 10,
+                  letterSpacing: 1.15,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
-            const SizedBox(height: 11),
-            Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 25,
-                height: 1.12,
-                fontWeight: FontWeight.w800,
               ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              subtitle,
-              style: const TextStyle(color: Color(0xffe1ebf5), height: 1.35),
             ),
           ],
         ),
-      );
+        const SizedBox(height: 11),
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 25,
+            height: 1.12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          subtitle,
+          style: const TextStyle(color: Color(0xffe1ebf5), height: 1.35),
+        ),
+      ],
+    ),
+  );
 }
 
 class Panel extends StatelessWidget {
@@ -854,15 +862,15 @@ class Panel extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Card(
-        elevation: 0,
-        color: Colors.white,
-        margin: const EdgeInsets.only(bottom: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: line),
-        ),
-        child: child,
-      );
+    elevation: 0,
+    color: Colors.white,
+    margin: const EdgeInsets.only(bottom: 10),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: line),
+    ),
+    child: child,
+  );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -870,16 +878,16 @@ class SectionTitle extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10, top: 4),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: ink,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 10, top: 4),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        color: ink,
+      ),
+    ),
+  );
 }
 
 class Info extends StatelessWidget {
@@ -888,16 +896,16 @@ class Info extends StatelessWidget {
   final bool error;
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: error ? const Color(0xfffbe4e2) : const Color(0xffe0eee5),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        padding: const EdgeInsets.all(12),
-        child: Text(
-          text,
-          style: TextStyle(color: error ? const Color(0xff852820) : dim),
-        ),
-      );
+    decoration: BoxDecoration(
+      color: error ? const Color(0xfffbe4e2) : const Color(0xffe0eee5),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    padding: const EdgeInsets.all(12),
+    child: Text(
+      text,
+      style: TextStyle(color: error ? const Color(0xff852820) : dim),
+    ),
+  );
 }
 
 typedef SaveBooking = Future<void> Function(Booking item, Booking? old);
@@ -916,95 +924,93 @@ class VenueDetail extends StatelessWidget {
   final SaveBooking onSubmit;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Detail tempat')),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(18, 8, 18, 12),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 604),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Ajukan peminjaman'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          BookingForm(venue: venue, onSubmit: onSubmit),
-                    ),
-                  ),
+    appBar: AppBar(title: const Text('Detail tempat')),
+    bottomNavigationBar: SafeArea(
+      minimum: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 604),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Ajukan peminjaman'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => BookingForm(venue: venue, onSubmit: onSubmit),
                 ),
               ),
             ),
           ),
         ),
-        body: PageBody(
-          children: [
-            Header(
-              tag: venue.type.label.toUpperCase(),
-              title: venue.name,
-              subtitle: venue.location ?? 'Lokasi detail belum diverifikasi',
-              icon: venueIcon(venue.type),
-            ),
-            const SizedBox(height: 12),
-            const SectionTitle('Informasi tempat'),
-            Panel(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(
-                      venue.verified
-                          ? Icons.verified_outlined
-                          : Icons.pending_outlined,
-                    ),
-                    title: const Text('Status verifikasi'),
-                    subtitle: Text(
-                      venue.verified ? 'Terverifikasi' : 'Belum terverifikasi',
-                    ),
-                  ),
-                  const Divider(height: 1, indent: 15, endIndent: 15),
-                  ListTile(
-                    leading: const Icon(Icons.groups_outlined),
-                    title: const Text('Kapasitas'),
-                    subtitle: Text(
-                      venue.capacity == null
-                          ? 'Belum diverifikasi'
-                          : '${venue.capacity} orang',
-                    ),
-                  ),
-                  const Divider(height: 1, indent: 15, endIndent: 15),
-                  ListTile(
-                    leading: const Icon(Icons.inventory_2_outlined),
-                    title: const Text('Fasilitas'),
-                    subtitle: Text(venue.facilities ?? 'Belum diverifikasi'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 3),
-            ResultHeading(
-              'Agenda aktif dan mendatang',
-              count: '${agenda.length} jadwal',
-            ),
-            if (agenda.isEmpty)
-              const EmptyPanel(
-                icon: Icons.event_available_outlined,
-                title: 'Belum ada agenda tercatat',
-                text:
-                    'Belum ada jadwal peminjaman disetujui yang tercatat untuk tempat ini.',
-              ),
-            for (final b in agenda)
-              Panel(
-                child: ListTile(
-                  leading: const Icon(Icons.event_available_outlined),
-                  title: Text(b.activity),
-                  subtitle: Text(schedule(b)),
+      ),
+    ),
+    body: PageBody(
+      children: [
+        Header(
+          tag: venue.type.label.toUpperCase(),
+          title: venue.name,
+          subtitle: venue.location ?? 'Lokasi detail belum diverifikasi',
+          icon: venueIcon(venue.type),
+        ),
+        const SizedBox(height: 12),
+        const SectionTitle('Informasi tempat'),
+        Panel(
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(
+                  venue.verified
+                      ? Icons.verified_outlined
+                      : Icons.pending_outlined,
+                ),
+                title: const Text('Status verifikasi'),
+                subtitle: Text(
+                  venue.verified ? 'Terverifikasi' : 'Belum terverifikasi',
                 ),
               ),
-          ],
+              const Divider(height: 1, indent: 15, endIndent: 15),
+              ListTile(
+                leading: const Icon(Icons.groups_outlined),
+                title: const Text('Kapasitas'),
+                subtitle: Text(
+                  venue.capacity == null
+                      ? 'Belum diverifikasi'
+                      : '${venue.capacity} orang',
+                ),
+              ),
+              const Divider(height: 1, indent: 15, endIndent: 15),
+              ListTile(
+                leading: const Icon(Icons.inventory_2_outlined),
+                title: const Text('Fasilitas'),
+                subtitle: Text(venue.facilities ?? 'Belum diverifikasi'),
+              ),
+            ],
+          ),
         ),
-      );
+        const SizedBox(height: 3),
+        ResultHeading(
+          'Agenda aktif dan mendatang',
+          count: '${agenda.length} jadwal',
+        ),
+        if (agenda.isEmpty)
+          const EmptyPanel(
+            icon: Icons.event_available_outlined,
+            title: 'Belum ada agenda tercatat',
+            text: 'Belum ada jadwal peminjaman disetujui yang tercatat untuk tempat ini.',
+          ),
+        for (final b in agenda)
+          Panel(
+            child: ListTile(
+              leading: const Icon(Icons.event_available_outlined),
+              title: Text(b.activity),
+              subtitle: Text(schedule(b)),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class BookingForm extends StatefulWidget {
@@ -1037,6 +1043,7 @@ class _BookingFormState extends State<BookingForm> {
   late String? letterMime = widget.old?.letterMime;
   late String? letterBase64 = widget.old?.letterBase64;
   bool loading = false;
+  bool pickingLetter = false;
   String? error;
 
   @override
@@ -1055,75 +1062,45 @@ class _BookingFormState extends State<BookingForm> {
   }
 
   Future<void> pickLetter() async {
-    setState(() => error = null);
+    if (pickingLetter || loading) return;
+    setState(() {
+      pickingLetter = true;
+      error = null;
+    });
     try {
-      final input = web.document.createElement('input') as web.HTMLInputElement
-        ..type = 'file'
-        ..accept = '.pdf,.jpg,.jpeg,.png,application/pdf,image/*';
-
-      final completer = Completer<web.File?>();
-      late final JSFunction onChangeFn;
-      onChangeFn = ((web.Event _) {
-        input.removeEventListener('change', onChangeFn);
-        final files = input.files;
-        if (files == null || files.length == 0) {
-          completer.complete(null);
-        } else {
-          completer.complete(files.item(0));
-        }
-      }).toJS;
-      input.addEventListener('change', onChangeFn);
-      input.click();
-
-      final file = await completer.future;
-      if (file == null || !mounted) return;
-      if (file.size > _maxLetterBytes) {
-        setState(
-          () => error = 'Ukuran file maksimal 700 KB agar dapat disimpan.',
-        );
-        return;
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+      );
+      if (!mounted || file == null) return;
+      final mime = _guessMime(file.name);
+      if (mime == 'application/octet-stream') {
+        throw StateError('Pilih file PDF, JPG, atau PNG.');
       }
-
-      final reader = web.FileReader();
-      final readCompleter = Completer<ByteBuffer?>();
-      late final JSFunction onLoadFn;
-      late final JSFunction onErrorFn;
-      onLoadFn = ((web.Event _) {
-        reader.removeEventListener('load', onLoadFn);
-        reader.removeEventListener('error', onErrorFn);
-        final res = reader.result;
-        if (res.isA<JSArrayBuffer>()) {
-          readCompleter.complete((res as JSArrayBuffer).toDart);
-        } else {
-          readCompleter.complete(null);
-        }
-      }).toJS;
-      onErrorFn = ((web.Event _) {
-        reader.removeEventListener('load', onLoadFn);
-        reader.removeEventListener('error', onErrorFn);
-        readCompleter.complete(null);
-      }).toJS;
-
-      reader.addEventListener('load', onLoadFn);
-      reader.addEventListener('error', onErrorFn);
-      reader.readAsArrayBuffer(file);
-
-      final buffer = await readCompleter.future;
-      if (buffer == null || !mounted) {
-        setState(() => error = 'Gagal membaca isi file surat.');
-        return;
+      final size = await file.length();
+      if (!mounted) return;
+      if (size == null || size == 0) {
+        throw StateError('File surat kosong atau tidak dapat dibaca.');
       }
-
-      final bytes = buffer.asUint8List();
+      if (size > _maxLetterBytes) {
+        throw StateError('Ukuran file maksimal 700 KB agar dapat disimpan.');
+      }
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty || bytes.length > _maxLetterBytes) {
+        throw StateError('File surat harus berisi data dan maksimal 700 KB.');
+      }
       setState(() {
         letterName = file.name;
-        letterMime = file.type.isNotEmpty ? file.type : _guessMime(file.name);
+        letterMime = mime;
         letterBase64 = base64Encode(bytes);
       });
+    } on StateError catch (e) {
+      if (mounted) setState(() => error = e.message.toString());
     } catch (_) {
-      if (mounted) {
-        setState(() => error = 'Tidak dapat memilih file surat.');
-      }
+      if (mounted) setState(() => error = 'Tidak dapat memilih file surat.');
+    } finally {
+      if (mounted) setState(() => pickingLetter = false);
     }
   }
 
@@ -1198,7 +1175,7 @@ class _BookingFormState extends State<BookingForm> {
   }
 
   Future<void> send() async {
-    if (loading || !form.currentState!.validate()) return;
+    if (loading || pickingLetter || !form.currentState!.validate()) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       loading = true;
@@ -1244,125 +1221,125 @@ class _BookingFormState extends State<BookingForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.old == null ? 'Ajukan peminjaman' : 'Perbaiki pengajuan',
+    appBar: AppBar(
+      title: Text(
+        widget.old == null ? 'Ajukan peminjaman' : 'Perbaiki pengajuan',
+      ),
+    ),
+    body: Form(
+      key: form,
+      child: PageBody(
+        children: [
+          Header(
+            tag: 'FORMULIR PEMINJAMAN',
+            title: widget.venue.name,
+            subtitle: 'Isi kegiatan, lampirkan surat resmi, dan pilih jadwal.',
+            icon: Icons.edit_calendar_outlined,
           ),
-        ),
-        body: Form(
-          key: form,
-          child: PageBody(
-            children: [
-              Header(
-                tag: 'FORMULIR PEMINJAMAN',
-                title: widget.venue.name,
-                subtitle: 'Isi kegiatan, lampirkan surat resmi, dan pilih jadwal.',
-                icon: Icons.edit_calendar_outlined,
-              ),
-              const SizedBox(height: 18),
-              if (widget.old != null) ...[
-                Info(text: widget.old!.note),
-                const SizedBox(height: 12),
-              ],
-              const SectionTitle('1 Informasi kegiatan'),
-              TextFormField(
-                controller: org,
-                decoration: const InputDecoration(labelText: 'Organisasi'),
-                textInputAction: TextInputAction.next,
-                maxLength: 80,
-                validator: (v) =>
-                    v!.trim().isEmpty ? 'Isi nama organisasi.' : null,
-              ),
-              TextFormField(
-                controller: activity,
-                decoration: const InputDecoration(labelText: 'Nama kegiatan'),
-                maxLength: 100,
-                validator: (v) =>
-                    v!.trim().isEmpty ? 'Isi nama kegiatan.' : null,
-              ),
-              const SectionTitle('2 Surat resmi peminjaman'),
-              Panel(
-                child: ListTile(
-                  leading: const Icon(Icons.attach_file_rounded),
-                  title: Text(
-                    letterName ?? 'Belum ada surat resmi dilampirkan',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: const Text(
-                    'Format PDF, JPG, atau PNG (maksimal 700 KB)',
-                  ),
-                  trailing: letterName == null
-                      ? null
-                      : IconButton(
-                          tooltip: 'Hapus lampiran',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => setState(() {
-                            letterName = null;
-                            letterMime = null;
-                            letterBase64 = null;
-                          }),
-                        ),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: loading ? null : pickLetter,
-                icon: const Icon(Icons.upload_file_outlined),
-                label: Text(
-                  letterName == null ? 'Pilih file surat resmi' : 'Ganti file surat',
-                ),
-              ),
-              const SectionTitle('3 Jadwal penggunaan'),
-              for (final isStart in [true, false]) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 2),
-                  child: Text(
-                    isStart ? 'Mulai' : 'Selesai',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => chooseDate(isStart),
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text(date(isStart ? start : end)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => chooseTime(isStart),
-                        icon: const Icon(Icons.schedule),
-                        label: Text(hour(isStart ? start : end)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 14),
-              const Info(
-                text: 'Pengajuan dan lampiran surat akan ditinjau oleh pengelola.',
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 10),
-                Info(text: error!, error: true),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: loading ? null : send,
-                child: Text(
-                  loading
-                      ? 'Menyimpan…'
-                      : widget.old == null
-                          ? 'Kirim pengajuan'
-                          : 'Kirim ulang',
-                ),
-              ),
-            ],
+          const SizedBox(height: 18),
+          if (widget.old != null) ...[
+            Info(text: widget.old!.note),
+            const SizedBox(height: 12),
+          ],
+          const SectionTitle('1 Informasi kegiatan'),
+          TextFormField(
+            controller: org,
+            decoration: const InputDecoration(labelText: 'Organisasi'),
+            textInputAction: TextInputAction.next,
+            maxLength: 80,
+            validator: (v) => v!.trim().isEmpty ? 'Isi nama organisasi.' : null,
           ),
-        ),
-      );
+          TextFormField(
+            controller: activity,
+            decoration: const InputDecoration(labelText: 'Nama kegiatan'),
+            maxLength: 100,
+            validator: (v) => v!.trim().isEmpty ? 'Isi nama kegiatan.' : null,
+          ),
+          const SectionTitle('2 Surat resmi peminjaman'),
+          Panel(
+            child: ListTile(
+              leading: const Icon(Icons.attach_file_rounded),
+              title: Text(
+                letterName ?? 'Belum ada surat resmi dilampirkan',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text(
+                'Format PDF, JPG, atau PNG (maksimal 700 KB)',
+              ),
+              trailing: letterName == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Hapus lampiran',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() {
+                        letterName = null;
+                        letterMime = null;
+                        letterBase64 = null;
+                      }),
+                    ),
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: loading || pickingLetter ? null : pickLetter,
+            icon: const Icon(Icons.upload_file_outlined),
+            label: Text(
+              letterName == null
+                  ? 'Pilih file surat resmi'
+                  : 'Ganti file surat',
+            ),
+          ),
+          const SectionTitle('3 Jadwal penggunaan'),
+          for (final isStart in [true, false]) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: Text(
+                isStart ? 'Mulai' : 'Selesai',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => chooseDate(isStart),
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(date(isStart ? start : end)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => chooseTime(isStart),
+                    icon: const Icon(Icons.schedule),
+                    label: Text(hour(isStart ? start : end)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          const Info(
+            text: 'Pengajuan dan lampiran surat akan ditinjau oleh pengelola.',
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 10),
+            Info(text: error!, error: true),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: loading || pickingLetter ? null : send,
+            child: Text(
+              loading
+                  ? 'Menyimpan…'
+                  : widget.old == null
+                  ? 'Kirim pengajuan'
+                  : 'Kirim ulang',
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class BookingDetail extends StatefulWidget {
@@ -1399,7 +1376,8 @@ class _BookingDetailState extends State<BookingDetail> {
     if (loading) return;
     if (next != Status.approved && note.text.trim().isEmpty) {
       setState(
-        () => error = 'Tulis alasan agar pemohon tahu apa yang perlu dilakukan.',
+        () =>
+            error = 'Tulis alasan agar pemohon tahu apa yang perlu dilakukan.',
       );
       return;
     }
@@ -1462,7 +1440,9 @@ class _BookingDetailState extends State<BookingDetail> {
             Row(
               children: [
                 Icon(
-                  isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined,
+                  isImage
+                      ? Icons.image_outlined
+                      : Icons.picture_as_pdf_outlined,
                   color: accent,
                 ),
                 const SizedBox(width: 10),
@@ -1495,16 +1475,19 @@ class _BookingDetailState extends State<BookingDetail> {
                 ),
               ),
             ] else ...[
-                const SizedBox(height: 10),
-                const Info(
-                  text:
-                    'Buka berkas PDF surat resmi di tab baru browser untuk membaca atau mengunduhnya.',
-              ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                onPressed: () => _openLetterInBrowser(b),
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: const Text('Buka surat di tab baru'),
+              const SizedBox(height: 10),
+              const Info(text: letterFileHint),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () => _openLetter(b),
+                icon: const Icon(
+                  letterInBrowser
+                      ? Icons.open_in_new_rounded
+                      : Icons.download_rounded,
+                ),
+                label: const Text(
+                  letterInBrowser ? 'Buka surat di tab baru' : 'Simpan surat',
+                ),
               ),
             ],
           ],
@@ -1654,16 +1637,22 @@ class _BookingDetailState extends State<BookingDetail> {
     );
   }
 
-  void _openLetterInBrowser(Booking b) {
-  if (!b.hasLetter) return;
-  final bytes = base64Decode(b.letterBase64!);
-  final mime = (b.letterMime == null || b.letterMime!.trim().isEmpty)
-      ? 'application/pdf'
-      : b.letterMime!.trim();
-  final parts = [bytes.toJS].toJS;
-  final blob = web.Blob(parts, web.BlobPropertyBag(type: mime));
-  final url = web.URL.createObjectURL(blob);
-  web.window.open(url, '_blank');
-}
-
+  Future<void> _openLetter(Booking booking) async {
+    if (!booking.hasLetter) return;
+    try {
+      final mime = booking.letterMime?.trim() ?? '';
+      await openLetterFile(
+        base64Decode(booking.letterBase64!),
+        name: booking.letterName ?? 'surat-peminjaman.pdf',
+        mime: mime.isEmpty ? 'application/pdf' : mime,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Surat tidak dapat dibuka atau disimpan.'),
+        ),
+      );
+    }
+  }
 }
