@@ -17,12 +17,21 @@ Aplikasi web peminjaman ruang kampus berbasis **Flutter Web** yang terintegrasi 
   - Pemohon dapat melampirkan berkas surat (`PDF`, `JPG`, `PNG`, maksimal `700 KB`) saat mengajukan atau memperbaiki pengajuan.
   - Pengelola dapat melihat *preview* gambar langsung atau membuka berkas PDF di tab baru browser.
 
+## Teknologi 
+
+1. Flutter dan Dart untuk pengembangan aplikasi.
+2. Material Design untuk antarmuka.
+3. shared_preferences untuk menyimpan data secara lokal.
+4. Flutter Test untuk menguji aturan peminjaman dan alur antarmuka.
+
 ## Deployment & Akses Publik
 
-- **URL Produksi Vercel:** `https://web-eight-pearl-npe2abzcl2.vercel.app`
+- **URL Produksi Vercel:** `https://ruangkampus-final.vercel.app/`
 - Pastikan domain Vercel sudah terdaftar pada **Firebase Console → Authentication → Settings → Authorized domains** agar autentikasi berjalan di browser HP maupun laptop.
 
 ## Menjalankan Secara Lokal
+
+Unduh atau clone repositori ini lalu Buka folder yang berisi pubspec.yaml di Android Studio dan Nyalakan Emulator Android atau sambungkan perangkat Android, Buka Terminal dan jalankan :
 
 1. Pastikan Flutter SDK dan dependensi sudah terpasang:
    ```bash
@@ -33,3 +42,8 @@ Aplikasi web peminjaman ruang kampus berbasis **Flutter Web** yang terintegrasi 
 
 3. Build rilis web untuk deployment statis:
     flutter build web --release
+
+##Anggota Tim
+1. Muhammad Syafi'ul Mubarok
+2. Muhammad Fahmi Yusuf
+3. Athallah Rajendra Putra Juniarto
